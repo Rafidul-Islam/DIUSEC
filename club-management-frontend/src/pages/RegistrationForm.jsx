@@ -112,8 +112,7 @@ const STEPS = [
   { id: "interests", n: 2, title: "Interests", hint: "What excites you" },
   { id: "skills", n: 3, title: "Skills", hint: "What you know" },
   { id: "social", n: 4, title: "Profiles", hint: "Optional links" },
-  { id: "membership", n: 5, title: "Membership", hint: "Fee or member ID" },
-  { id: "motivation", n: 6, title: "Motivation", hint: "Why join?" },
+  { id: "motivation", n: 5, title: "Motivation", hint: "Why join?" },
 ];
 
 const inputClass =
@@ -272,10 +271,6 @@ export function RegistrationForm() {
     facebookUrl: "",
     whyJoin: "",
     projectIdea: "",
-    memberType: "new", // "new" | "existing"
-    secMemberId: "",
-    transactionId: "",
-    method: "",
   });
 
   const [selectedInterests, setSelectedInterests] = useState([]);
@@ -306,16 +301,11 @@ export function RegistrationForm() {
       EMAIL_RE.test(formData.email.trim()) &&
       formData.studentId.trim().length > 0 &&
       formData.currentSemester !== "";
-    const membership =
-      formData.memberType === "existing"
-        ? formData.secMemberId.trim().length > 0
-        : formData.transactionId.trim().length > 0 && formData.method !== "";
     return {
       personal,
       interests: selectedInterests.length > 0,
       skills: selectedSkills.length > 0,
       social: true,
-      membership,
       motivation: formData.whyJoin.trim().length >= 10,
     };
   }, [formData, selectedInterests, selectedSkills]);
@@ -336,12 +326,6 @@ export function RegistrationForm() {
     if (!formData.currentSemester) errs.currentSemester = "Pick your semester.";
     if (!selectedInterests.length) errs.interests = "Pick at least one interest.";
     if (!selectedSkills.length) errs.skills = "Pick at least one skill.";
-    if (formData.memberType === "existing" && !formData.secMemberId.trim())
-      errs.secMemberId = "Enter your SEC membership ID.";
-    if (formData.memberType === "new") {
-      if (!formData.transactionId.trim()) errs.transactionId = "Transaction ID is required.";
-      if (!formData.method) errs.method = "Choose a payment method.";
-    }
     if (formData.whyJoin.trim().length < 10)
       errs.whyJoin = "Tell us a little more (min 10 characters).";
     return errs;
@@ -359,9 +343,7 @@ export function RegistrationForm() {
             ? "interests"
             : errs.skills
               ? "skills"
-              : errs.secMemberId || errs.transactionId || errs.method
-                ? "membership"
-                : "motivation";
+              : "motivation";
       scrollTo(firstSection);
       return;
     }
@@ -385,10 +367,6 @@ export function RegistrationForm() {
           facebookUrl: formData.facebookUrl || null,
           whyJoin: formData.whyJoin || null,
           projectIdea: formData.projectIdea || null,
-          transactionId: formData.transactionId || null,
-          paymentMethod: formData.method || null,
-          existingSecMemberId:
-            formData.memberType === "existing" ? formData.secMemberId.trim() : null,
         },
       };
 
@@ -618,100 +596,10 @@ export function RegistrationForm() {
               </div>
             </Section>
 
-            {/* 5 — Membership */}
-            <Section
-              id="membership"
-              step={5}
-              title="Membership"
-              subtitle="New here? Pay the one-time fee. Already a member? Enter your ID."
-              complete={done.membership}
-            >
-              <div className="grid sm:grid-cols-2 gap-3 mb-5">
-                {[
-                  { value: "new", title: "New member", desc: "Pay fee via bKash / Nagad" },
-                  { value: "existing", title: "Already a member", desc: "I have an SEC member ID" },
-                ].map((opt) => {
-                  const active = formData.memberType === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, memberType: opt.value })}
-                      aria-pressed={active}
-                      className={`text-left p-4 rounded-2xl border transition ${
-                        active
-                          ? "border-sky-500 bg-sky-500/10"
-                          : "border-slate-700 bg-slate-800/40 hover:border-slate-500"
-                      }`}
-                    >
-                      <p className={`text-sm font-bold ${active ? "text-sky-300" : "text-white"}`}>
-                        {opt.title}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-0.5">{opt.desc}</p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {formData.memberType === "existing" ? (
-                <Field label="SEC membership ID" required error={fieldErrors.secMemberId}>
-                  <input
-                    name="secMemberId"
-                    className={cls("secMemberId")}
-                    placeholder="e.g. CLUB-2025-0042"
-                    value={formData.secMemberId}
-                    onChange={handleInputChange}
-                  />
-                </Field>
-              ) : (
-                <div className="space-y-4">
-                  <div className="p-4 bg-sky-500/5 border border-sky-500/20 rounded-2xl">
-                    <p className="text-xs font-semibold text-sky-400 uppercase tracking-wider mb-2">
-                      Send membership fee to
-                    </p>
-                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-300">
-                      <span>
-                        <span className="font-bold text-white">01611988305</span>{" "}
-                        <span className="text-slate-500">· bKash</span>
-                      </span>
-                      <span>
-                        <span className="font-bold text-white">01303090993</span>{" "}
-                        <span className="text-slate-500">· Nagad</span>
-                      </span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Field label="Transaction ID" required error={fieldErrors.transactionId}>
-                      <input
-                        name="transactionId"
-                        className={cls("transactionId")}
-                        placeholder="e.g. 9HX7K2LMNQ"
-                        value={formData.transactionId}
-                        onChange={handleInputChange}
-                      />
-                    </Field>
-                    <Field label="Payment method" required error={fieldErrors.method}>
-                      <select
-                        className={fieldErrors.method ? inputErrorClass : selectClass}
-                        value={formData.method}
-                        onChange={(e) => setFormData({ ...formData, method: e.target.value })}
-                      >
-                        <option value="" disabled>
-                          Select method
-                        </option>
-                        <option value="bkash">bKash</option>
-                        <option value="nagad">Nagad</option>
-                      </select>
-                    </Field>
-                  </div>
-                </div>
-              )}
-            </Section>
-
-            {/* 6 — Motivation */}
+            {/* 5 — Motivation */}
             <Section
               id="motivation"
-              step={6}
+              step={5}
               title="Tell us more"
               subtitle="A sentence or two is enough."
               complete={done.motivation}
@@ -754,8 +642,10 @@ export function RegistrationForm() {
               <div className="flex items-start gap-3 text-sm text-slate-400">
                 <span className="text-sky-400 font-bold">→</span>
                 <p>
-                  After submitting you'll get a <span className="text-white font-medium">reference ID</span> and
-                  a confirmation email. Track your application anytime from{" "}
+                  After submitting you'll get a <span className="text-white font-medium">reference ID</span>,
+                  then pay the fee online with <span className="text-white font-medium">bKash</span> —{" "}
+                  <span className="text-green-400 font-medium">verified payment approves you instantly</span>{" "}
+                  with your membership ID. Track everything from{" "}
                   <span className="text-sky-400">Check status</span>.
                 </p>
               </div>

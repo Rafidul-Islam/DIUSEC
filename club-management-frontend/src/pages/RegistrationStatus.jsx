@@ -1,5 +1,35 @@
 import { useState } from "react";
-import { getRegistrationStatus } from "../lib/api";
+import { createBkashPayment, getRegistrationStatus } from "../lib/api";
+
+function PayNowButton({ referenceId }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const pay = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const payment = await createBkashPayment(referenceId);
+      window.location.assign(payment.bkashUrl);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
+
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <button
+        onClick={pay}
+        disabled={loading}
+        className="h-8 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 text-white text-xs font-bold hover:from-pink-500 hover:to-rose-500 disabled:opacity-60 transition"
+      >
+        {loading ? "Connecting..." : "Pay now with bKash"}
+      </button>
+      {error && <span className="text-xs text-red-400">{error}</span>}
+    </span>
+  );
+}
 
 const statusColor = {
   PENDING: "text-yellow-400",
@@ -111,6 +141,14 @@ export default function RegistrationStatus() {
                 Approved! Contact the club admin to receive your membership ID.
               </p>
             )}
+            <div className="flex items-center gap-2 pt-1">
+              <p className="text-xs text-gray-500">Fee payment:</p>
+              {result.paymentStatus === "PAID" ? (
+                <span className="text-xs font-bold text-green-400">PAID ✓</span>
+              ) : (
+                <PayNowButton referenceId={referenceId} />
+              )}
+            </div>
           </div>
         )}
       </div>

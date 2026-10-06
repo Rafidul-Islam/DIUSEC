@@ -7,6 +7,7 @@ const members = require('../members/service');
 const events = require('../events/service');
 const audit = require('../audit/service');
 const emailOutbox = require('../email/service');
+const payments = require('../payments/service');
 const templates = require('../email/templates');
 
 async function dashboardStats() {
@@ -86,5 +87,6 @@ module.exports = {
   registrations,
   members,
   events,
+  payments,
   audit,
 };

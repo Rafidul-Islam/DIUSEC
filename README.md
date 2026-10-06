@@ -28,6 +28,7 @@ the system as a whole.
 | Instant reference ID | Every submission returns a reference ID (`PENDING` status) on the success screen |
 | Application tracker | Applicants check live status with reference ID + email (`/register/status`) |
 | Confirmation email | Queued automatically on submission; approval/rejection emails follow review |
+| bKash fee payment | Pay online after submitting (server-fixed fee); verified payment **auto-approves** instantly with membership ID |
 | Dynamic notice board | Events & notices load live from the API — publishing never needs a frontend redeploy |
 | Home highlights | The landing page shows the 3 latest published events, with bundled fallback offline |
 
@@ -51,9 +52,9 @@ the system as a whole.
 
 ```
 Applicant ──POST /api/registrations──▶ PENDING ──confirmation email──▶ inbox
-                                                    │
+                    │ pay with bKash ──verified──▶ APPROVED + ID ──approval email──▶ inbox
 Admin ──PATCH /:id/approve──▶ ACTIVE member + CLUB-YYYY-NNNN ──approval email──▶ inbox
-   └─PATCH /:id/reject──▶ REJECTED (no member, no ID, record preserved)
+   └─PATCH /:id/reject──▶ REJECTED (no member, no ID, record preserved; cannot pay)
 ```
 
 - Validation is backend-allowlisted (zod); `membershipId`, `status`, roles and
@@ -174,7 +175,7 @@ React client, Express services, PostgreSQL + SMTP — and the four core flows
 1. Member self-service portal (login, profile edit, membership card download, event RSVP).
 2. Bulk import of existing wing-member CSVs into the members table (one-off migration script).
 3. Event registration with capacity limits and attendee lists.
-4. Dues/payment tracking to replace the manual bKash/Nagad transaction-ID step (SSLCommerz / Stripe).
+4. ~~Dues/payment tracking~~ — done: bKash tokenized checkout with server-fixed fee, execute-verified auto-approval, and a TrxID verifier for manual payments. Next: Nagad support, refunds via bKash refund API.
 5. Public member directory (opt-in) and alumni records.
 6. Multi-club support (club-scoped IDs like `SEC-2026-0001`, per-club admins).
 

@@ -185,6 +185,7 @@ describe('registration public response DTO (no internal leaks)', () => {
       status: 'PENDING',
       email: 'a@b.com',
       name: 'Jane',
+      paymentStatus: 'UNPAID',
       createdAt: '2026-01-01T00:00:00Z',
     });
     expect(dto.idempotency_key).toBeUndefined();

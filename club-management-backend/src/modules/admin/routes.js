@@ -5,6 +5,7 @@ const validate = require('../../middleware/validate');
 const { requireAdminAuth } = require('../../middleware/auth');
 const requireRole = require('../../middleware/requireRole');
 const eventValidation = require('../events/validation');
+const paymentValidation = require('../payments/validation');
 const v = require('./validation');
 const c = require('./controller');
 
@@ -34,6 +35,9 @@ router.delete('/events/:id', c.deleteEvent);
 
 router.get('/email-logs', validate(v.emailLogQuery, 'query'), c.listEmails);
 router.post('/email-logs/:id/retry', c.retryEmail);
+
+router.get('/payments', validate(paymentValidation.adminPaymentListQuery, 'query'), c.listPayments);
+router.post('/payments/verify', validate(paymentValidation.verifyTrxSchema), c.verifyPayment);
 
 router.get('/audit-logs', validate(v.auditQuery, 'query'), c.listAudit);
 

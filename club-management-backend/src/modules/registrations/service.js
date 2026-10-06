@@ -27,6 +27,7 @@ function toPublicDTO(row) {
     status: row.status,
     email: row.email,
     name: row.snapshot?.name || null,
+    paymentStatus: row.payment_status || 'UNPAID',
     createdAt: row.created_at,
   };
 }
@@ -156,6 +157,7 @@ async function getStatus(id, email) {
   return {
     id: row.id,
     status: row.status,
+    paymentStatus: row.payment_status || 'UNPAID',
     reviewedAt: row.reviewed_at,
     createdAt: row.created_at,
   };

@@ -6,6 +6,7 @@ const adminService = require('./service');
 const registrations = require('../registrations/service');
 const members = require('../members/service');
 const events = require('../events/service');
+const payments = require('../payments/service');
 const audit = require('../audit/service');
 const db = require('../../config/db');
 
@@ -100,6 +101,16 @@ const retryEmail = asyncHandler(async (req, res) => {
   const result = await adminService.retryEmail(req.params.id);
   return success(res, result);
 });
+// Payments (delegates to the existing payments service — no dashboard copies).
+const listPayments = asyncHandler(async (req, res) => {
+  const { status, page, limit } = req.query;
+  const result = await payments.adminList({ status, page, limit });
+  return paginated(res, result.rows, result);
+});
+const verifyPayment = asyncHandler(async (req, res) => {
+  const result = await payments.verifyTrxId(req.body.trxId);
+  return success(res, { verification: result });
+});
 const listEmails = asyncHandler(async (req, res) => {
   // req.query validated by validate(emailLogQuery): page/limit are safe ints.
   const { page, limit, status } = req.query;
@@ -143,5 +154,7 @@ module.exports = {
   deleteEvent,
   retryEmail,
   listEmails,
+  listPayments,
+  verifyPayment,
   listAudit,
 };

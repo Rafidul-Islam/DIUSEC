@@ -76,6 +76,39 @@ export async function getEvent(id) {
 }
 
 // ---------------------------------------------------------------------------
+// bKash payments. Amounts live on the server (MEMBERSHIP_FEE_BDT) — the client
+// only picks the registration, then follows the returned bkashUrl.
+// ---------------------------------------------------------------------------
+
+/** Public fee info for display: { provider, feeBdt, currency }. */
+export async function getPaymentConfig() {
+  const res = await fetch(`${API_BASE_URL}/api/payments/config`);
+  const body = await parseBody(res);
+  if (!res.ok || body.success === false) throw toError(body, "Failed to load payment info");
+  return body.data;
+}
+
+/** Start a bKash payment for a registration → { id, status, bkashUrl, ... }. */
+export async function createBkashPayment(registrationId) {
+  const res = await fetch(`${API_BASE_URL}/api/payments/bkash/create`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ registrationId }),
+  });
+  const body = await parseBody(res);
+  if (!res.ok || body.success === false) throw toError(body, "Failed to start bKash payment");
+  return body.data.payment;
+}
+
+/** Payment status lookup: { id, status, amount, trxId, ... }. */
+export async function getPaymentStatus(id) {
+  const res = await fetch(`${API_BASE_URL}/api/payments/${encodeURIComponent(id)}/status`);
+  const body = await parseBody(res);
+  if (!res.ok || body.success === false) throw toError(body, "Payment not found");
+  return body.data.payment;
+}
+
+// ---------------------------------------------------------------------------
 // Admin API (all calls require an admin JWT from adminLogin).
 // ---------------------------------------------------------------------------
 
@@ -189,6 +222,29 @@ export async function adminListEmails(token, { status, page = 1, limit = 10 } = 
 
 export const adminRetryEmail = (token, id) =>
   adminFetch(token, `/email-logs/${encodeURIComponent(id)}/retry`, { method: "POST" });
+
+export async function adminListPayments(token, { status, page = 1, limit = 10 } = {}) {
+  const qs = { page: String(page), limit: String(limit) };
+  if (status) qs.status = status;
+  const res = await fetch(`${API_BASE_URL}/api/admin/payments?${new URLSearchParams(qs)}`, {
+    headers: adminHeaders(token),
+  });
+  const body = await parseBody(res);
+  if (!res.ok || body.success === false) throw toError(body, "Failed to load payments");
+  return { rows: body.data, meta: body.meta };
+}
+
+/** Verify a wallet trxID (e.g. manually entered transaction ID) via bKash. */
+export async function adminVerifyTrx(token, trxId) {
+  const res = await fetch(`${API_BASE_URL}/api/admin/payments/verify`, {
+    method: "POST",
+    headers: adminHeaders(token),
+    body: JSON.stringify({ trxId }),
+  });
+  const body = await parseBody(res);
+  if (!res.ok || body.success === false) throw toError(body, "Verification failed");
+  return body.data.verification;
+}
 
 export async function adminListAudit(token, { entity, page = 1, limit = 20 } = {}) {
   const qs = { page: String(page), limit: String(limit) };

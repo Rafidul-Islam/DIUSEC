@@ -6,6 +6,7 @@ const links = [
   { to: "/admin/registrations", label: "Registrations" },
   { to: "/admin/members", label: "Members" },
   { to: "/admin/events", label: "Events" },
+  { to: "/admin/payments", label: "Payments" },
   { to: "/admin/emails", label: "Email Outbox" },
   { to: "/admin/audit", label: "Audit Log" },
 ];

@@ -235,6 +235,52 @@ paths:
       security: [{ adminBearer: [] }]
       responses:
         '200': { description: retried }
+  /api/payments/config:
+    get:
+      summary: Public bKash fee info (amounts are server-side only)
+      responses:
+        '200': { description: provider, feeBdt, currency }
+  /api/payments/bkash/create:
+    post:
+      summary: Start a bKash payment for a registration → bkashUrl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registrationId]
+              properties:
+                registrationId: { type: string, format: uuid }
+      responses:
+        '201': { description: payment with bkashUrl }
+        '404': { description: unknown registration }
+        '409': { description: already paid }
+  /api/payments/bkash/callback:
+    get:
+      summary: bKash redirect target (verifies via execute, 302s to frontend)
+      responses:
+        '302': { description: redirect to /payment/result }
+  /api/payments/{id}/status:
+    get:
+      summary: Payment status lookup
+      responses:
+        '200': { description: payment }
+        '404': { description: not found }
+  /api/admin/payments:
+    get:
+      tags: [admin]
+      summary: List payments (filter by status)
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: list }
+  /api/admin/payments/verify:
+    post:
+      tags: [admin]
+      summary: Verify a wallet trxID via bKash search
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: bKash transaction record }
 components:
   securitySchemes:
     adminBearer:

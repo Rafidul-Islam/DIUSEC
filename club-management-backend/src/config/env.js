@@ -41,6 +41,19 @@ const env = {
     name: process.env.CLUB_NAME || 'Club',
     contactEmail: process.env.CLUB_CONTACT_EMAIL || '',
   },
+  payments: {
+    // bKash tokenized checkout (sandbox default; switch base for live).
+    // Credentials come from the bKash merchant panel — never commit them.
+    baseUrl: process.env.BKASH_BASE_URL || 'https://tokenized.sandbox.bka.sh/v1.2.0-beta/tokenized/checkout',
+    appKey: process.env.BKASH_APP_KEY,
+    appSecret: process.env.BKASH_APP_SECRET,
+    username: process.env.BKASH_USERNAME,
+    password: process.env.BKASH_PASSWORD,
+    // Single source of truth for the fee. The amount is NEVER taken from clients.
+    feeBdt: process.env.MEMBERSHIP_FEE_BDT || '200.00',
+    // Public base URL of THIS api, used to build the bKash callbackURL.
+    publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:3000',
+  },
   superAdmin: {
     name: process.env.SUPER_ADMIN_NAME || 'Super Admin',
     email: process.env.SUPER_ADMIN_EMAIL || 'admin@example.com',
