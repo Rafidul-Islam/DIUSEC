@@ -1,0 +1,41 @@
+# Club Management stack: API + PostgreSQL.
+# Works with `docker compose` and (plugin-less) `podman` via docs below.
+# Usage:
+#   cp .env.example .env   # then fill secrets (or use the preconfigured .env)
+#   docker compose up --build -d
+#   docker compose exec api npm run migrate
+#   docker compose exec api npm run seed
+#   curl http://localhost:3000/health
+
+services:
+  db:
+    image: docker.io/library/postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-club_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me}
+      POSTGRES_DB: ${DB_NAME:-club_management}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-club_user}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file: .env
+    environment:
+      # Inside compose networking the DB host is the `db` service.
+      DATABASE_URL: postgres://${DB_USER:-club_user}:${DB_PASSWORD:-change_me}@db:5432/${DB_NAME:-club_management}
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

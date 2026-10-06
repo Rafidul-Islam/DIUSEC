@@ -1,0 +1,247 @@
+openapi: 3.0.3
+info:
+  title: Club Management API
+  version: 1.0.0
+  description: Members, registrations, events/notices, admin dashboard (Express + PostgreSQL).
+servers:
+  - url: http://localhost:3000
+    description: local
+tags:
+  - name: auth
+  - name: registrations
+  - name: members
+  - name: events
+  - name: admin
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: ok
+  /api/auth/admin/login:
+    post:
+      tags: [auth]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        '200': { description: admin + tokens }
+        '401': { description: invalid credentials }
+  /api/auth/admin/me:
+    get:
+      tags: [auth]
+      summary: Current admin
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: admin }
+  /api/auth/member/login:
+    post:
+      tags: [auth]
+      summary: Member login (ACTIVE members with password set)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: member + tokens }
+  /api/auth/member/set-password:
+    post:
+      tags: [auth]
+      summary: First-time password setup (email + institutionalId)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, institutionalId, newPassword]
+              properties:
+                email: { type: string, format: email }
+                institutionalId: { type: string }
+                newPassword: { type: string, minLength: 8 }
+      responses:
+        '201': { description: password set }
+  /api/registrations:
+    post:
+      tags: [registrations]
+      summary: Submit membership application (public, idempotent)
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+          required: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, institutionalId]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string, nullable: true }
+                address: { type: string, nullable: true }
+                department: { type: string, nullable: true }
+                institutionalId: { type: string }
+                profile: { type: object }
+      responses:
+        '201': { description: PENDING registration }
+        '409': { description: duplicate }
+        '422': { description: validation failed }
+  /api/registrations/{id}/status:
+    get:
+      tags: [registrations]
+      summary: Check application status (id + email required)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: email
+          required: true
+          schema: { type: string, format: email }
+      responses:
+        '200': { description: status }
+        '404': { description: not found (also on email mismatch) }
+  /api/members/me:
+    get:
+      tags: [members]
+      summary: Own profile
+      security: [{ memberBearer: [] }]
+      responses:
+        '200': { description: member }
+  /api/events:
+    get:
+      tags: [events]
+      summary: Public notice board (PUBLISHED only)
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20 }
+      responses:
+        '200': { description: published events }
+  /api/events/{id}:
+    get:
+      tags: [events]
+      summary: Published event detail (404 for drafts)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: event }
+        '404': { description: not found }
+  /api/admin/dashboard/stats:
+    get:
+      tags: [admin]
+      summary: Counts by status (members, registrations, events, emails)
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: stats }
+  /api/admin/registrations:
+    get:
+      tags: [admin]
+      summary: List registrations
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: list }
+  /api/admin/registrations/{id}/approve:
+    patch:
+      tags: [admin]
+      summary: Approve (creates ACTIVE membership + ID, atomic)
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: approved }
+        '409': { description: already reviewed / duplicate member }
+  /api/admin/registrations/{id}/reject:
+    patch:
+      tags: [admin]
+      summary: Reject (never creates member)
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: rejected }
+  /api/admin/members:
+    get:
+      tags: [admin]
+      summary: List members
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: list }
+  /api/admin/members/{id}/status:
+    patch:
+      tags: [admin]
+      summary: Change membership status (audited)
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: updated }
+  /api/admin/members/{id}:
+    patch:
+      tags: [admin]
+      summary: Update member info (email/institutional editable; membership_id SUPER_ADMIN-only)
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: updated }
+        '403': { description: membership_id edit by non-SUPER_ADMIN }
+        '409': { description: email or membership ID already in use }
+    delete:
+      tags: [admin]
+      summary: Hard-delete member (SUPER_ADMIN only, audited; registrations preserved)
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: deleted }
+        '403': { description: non-SUPER_ADMIN }
+        '404': { description: not found }
+  /api/admin/events:
+    get:
+      tags: [admin]
+      summary: List all events (any status)
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: list }
+    post:
+      tags: [admin]
+      summary: Create event (DRAFT default)
+      security: [{ adminBearer: [] }]
+      responses:
+        '201': { description: created }
+  /api/admin/email-logs/{id}/retry:
+    post:
+      tags: [admin]
+      summary: Retry failed email
+      security: [{ adminBearer: [] }]
+      responses:
+        '200': { description: retried }
+components:
+  securitySchemes:
+    adminBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    memberBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
