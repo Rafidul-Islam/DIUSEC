@@ -76,11 +76,12 @@ export async function getEvent(id) {
 }
 
 // ---------------------------------------------------------------------------
-// bKash payments. Amounts live on the server (MEMBERSHIP_FEE_BDT) — the client
-// only picks the registration, then follows the returned bkashUrl.
+// Payments. Amounts live on the server (MEMBERSHIP_FEE_BDT) — the client
+// only picks the registration, then follows the returned gateway URL
+// (bkashUrl for bKash, gatewayUrl for SSLCommerz).
 // ---------------------------------------------------------------------------
 
-/** Public fee info for display: { provider, feeBdt, currency }. */
+/** Public fee info + enabled providers: { providers, feeBdt, currency, bkash, sslcommerz }. */
 export async function getPaymentConfig() {
   const res = await fetch(`${API_BASE_URL}/api/payments/config`);
   const body = await parseBody(res);
@@ -88,7 +89,7 @@ export async function getPaymentConfig() {
   return body.data;
 }
 
-/** Start a bKash payment for a registration → { id, status, bkashUrl, ... }. */
+/** Start a bKash payment for a registration → { id, status, bkashUrl/gatewayUrl, ... }. */
 export async function createBkashPayment(registrationId) {
   const res = await fetch(`${API_BASE_URL}/api/payments/bkash/create`, {
     method: "POST",
@@ -97,6 +98,18 @@ export async function createBkashPayment(registrationId) {
   });
   const body = await parseBody(res);
   if (!res.ok || body.success === false) throw toError(body, "Failed to start bKash payment");
+  return body.data.payment;
+}
+
+/** Start an SSLCommerz payment (cards/bKash/Nagad) → { id, status, gatewayUrl, ... }. */
+export async function createSslcommerzPayment(registrationId) {
+  const res = await fetch(`${API_BASE_URL}/api/payments/sslcommerz/create`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ registrationId }),
+  });
+  const body = await parseBody(res);
+  if (!res.ok || body.success === false) throw toError(body, "Failed to start card payment");
   return body.data.payment;
 }
 

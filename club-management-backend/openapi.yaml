@@ -237,9 +237,9 @@ paths:
         '200': { description: retried }
   /api/payments/config:
     get:
-      summary: Public bKash fee info (amounts are server-side only)
+      summary: Public fee info + enabled providers (amounts are server-side only)
       responses:
-        '200': { description: provider, feeBdt, currency }
+        '200': { description: 'providers, feeBdt, currency, bkash { enabled, mock }, sslcommerz flags' }
   /api/payments/bkash/create:
     post:
       summary: Start a bKash payment for a registration → bkashUrl
@@ -261,6 +261,55 @@ paths:
       summary: bKash redirect target (verifies via execute, 302s to frontend)
       responses:
         '302': { description: redirect to /payment/result }
+  /api/payments/mock/bkash/checkout:
+    get:
+      summary: Local bKash simulator checkout page (only when BKASH_MOCK=true)
+      parameters:
+        - in: query
+          name: paymentID
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: HTML simulator page with success/cancel/failure links }
+        '400': { description: missing paymentID }
+        '404': { description: mock mode is disabled }
+  /api/payments/sslcommerz/create:
+    post:
+      summary: Start an SSLCommerz payment (cards/bKash/Nagad) → GatewayPageURL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registrationId]
+              properties:
+                registrationId: { type: string, format: uuid }
+      responses:
+        '201': { description: payment with gatewayUrl }
+        '400': { description: SSLCommerz not configured }
+        '404': { description: unknown registration }
+        '409': { description: already paid }
+  /api/payments/sslcommerz/success:
+    post:
+      summary: SSLCommerz success POST (validates via val_id, 302s to frontend)
+      responses:
+        '302': { description: redirect to /payment/result }
+  /api/payments/sslcommerz/fail:
+    post:
+      summary: SSLCommerz fail POST (marks FAILED, 302s to frontend)
+      responses:
+        '302': { description: redirect to /payment/result }
+  /api/payments/sslcommerz/cancel:
+    post:
+      summary: SSLCommerz cancel POST (marks CANCELLED, 302s to frontend)
+      responses:
+        '302': { description: redirect to /payment/result }
+  /api/payments/sslcommerz/ipn:
+    post:
+      summary: SSLCommerz IPN (server-to-server, always 200)
+      responses:
+        '200': { description: OK }
   /api/payments/{id}/status:
     get:
       summary: Payment status lookup

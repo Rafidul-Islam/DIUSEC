@@ -2,16 +2,16 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createBkashPayment, getPaymentConfig } from "../lib/api";
 
-function PayWithBkash({ registrationId }) {
-  const [fee, setFee] = useState(null);
-  const [loading, setLoading] = useState(false);
+function PayOnline({ registrationId }) {
+  const [config, setConfig] = useState(null);
+  const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     getPaymentConfig()
       .then((cfg) => {
-        if (!cancelled) setFee(cfg);
+        if (!cancelled) setConfig(cfg);
       })
       .catch(() => {
         // payments unavailable — hide the section silently
@@ -21,18 +21,23 @@ function PayWithBkash({ registrationId }) {
     };
   }, []);
 
-  if (!fee) return null;
+  if (!config) return null;
+
+  const bkashEnabled = Boolean(config.bkash?.enabled);
+  const testMode = Boolean(config.bkash?.mock);
 
   const pay = async () => {
-    setLoading(true);
+    setConnecting(true);
     setError(null);
     try {
       const payment = await createBkashPayment(registrationId);
-      // Hand off to bKash; it redirects back to /payment/result afterwards.
-      window.location.assign(payment.bkashUrl);
+      // bKash (or the local simulator) redirects back to /payment/result.
+      const url = payment.bkashUrl || payment.gatewayUrl;
+      if (!url) throw new Error("No bKash checkout URL returned");
+      window.location.assign(url);
     } catch (err) {
       setError(err.message);
-      setLoading(false);
+      setConnecting(false);
     }
   };
 
@@ -42,27 +47,40 @@ function PayWithBkash({ registrationId }) {
         Pay the membership fee online
       </h2>
       <p className="text-sm text-gray-400">
-        Skip the manual transfer — pay{" "}
+        Pay{" "}
         <span className="font-bold text-white">
-          ৳{fee.feeBdt} {fee.currency}
+          ৳{config.feeBdt} {config.currency}
         </span>{" "}
         securely with bKash. Your payment is verified automatically.
       </p>
+      {testMode && (
+        <p className="text-xs font-bold text-pink-300 bg-pink-500/10 border border-pink-500/30 rounded-xl px-4 py-2">
+          Local bKash simulator — no real money will be charged.
+        </p>
+      )}
+      {!bkashEnabled && (
+        <p className="text-sm text-yellow-300 bg-yellow-500/10 border border-yellow-500/30 rounded-xl px-4 py-2.5">
+          Online bKash payment is not available right now. Please try again later.
+        </p>
+      )}
       {error && (
         <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-2.5">
           {error}
         </p>
       )}
-      <button
-        onClick={pay}
-        disabled={loading}
-        className="h-12 px-8 rounded-2xl bg-gradient-to-r from-pink-600 to-rose-600 text-white text-sm font-bold hover:from-pink-500 hover:to-rose-500 disabled:opacity-60 transition shadow-lg shadow-pink-600/20"
-      >
-        {loading ? "Connecting to bKash..." : `Pay ৳${fee.feeBdt} with bKash`}
-      </button>
-      <p className="text-xs text-gray-500">
-        Prefer manual payment? Send to the bKash/Nagad numbers on the form and keep your transaction ID.
-      </p>
+      {bkashEnabled && (
+        <button
+          onClick={pay}
+          disabled={connecting}
+          className="h-12 px-8 rounded-2xl bg-gradient-to-r from-pink-600 to-rose-600 text-white text-sm font-bold hover:from-pink-500 hover:to-rose-500 disabled:opacity-60 transition shadow-lg shadow-pink-600/20"
+        >
+          {connecting
+            ? "Connecting to bKash..."
+            : testMode
+              ? `Pay ৳${config.feeBdt} with bKash (test mode)`
+              : `Pay ৳${config.feeBdt} with bKash`}
+        </button>
+      )}
     </div>
   );
 }
@@ -144,7 +162,7 @@ export default function RegisterSuccess() {
             </Link>
           </div>
         </div>
-        <PayWithBkash registrationId={registration.id} />
+        <PayOnline registrationId={registration.id} />
       </div>
     </div>
   );

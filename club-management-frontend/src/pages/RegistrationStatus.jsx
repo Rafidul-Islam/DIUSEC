@@ -1,16 +1,40 @@
-import { useState } from "react";
-import { createBkashPayment, getRegistrationStatus } from "../lib/api";
+import { useEffect, useState } from "react";
+import { createBkashPayment, getPaymentConfig, getRegistrationStatus } from "../lib/api";
 
 function PayNowButton({ referenceId }) {
+  const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPaymentConfig()
+      .then((cfg) => {
+        if (!cancelled) setConfig(cfg);
+      })
+      .catch(() => {
+        if (!cancelled) setConfig({ bkash: { enabled: false } });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!config) {
+    return <span className="text-xs text-gray-500">Checking payment availability…</span>;
+  }
+  if (!config.bkash?.enabled) {
+    return <span className="text-xs text-yellow-400">Online payment unavailable</span>;
+  }
 
   const pay = async () => {
     setLoading(true);
     setError(null);
     try {
       const payment = await createBkashPayment(referenceId);
-      window.location.assign(payment.bkashUrl);
+      const url = payment.bkashUrl || payment.gatewayUrl;
+      if (!url) throw new Error("No bKash checkout URL returned");
+      window.location.assign(url);
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -24,7 +48,11 @@ function PayNowButton({ referenceId }) {
         disabled={loading}
         className="h-8 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 text-white text-xs font-bold hover:from-pink-500 hover:to-rose-500 disabled:opacity-60 transition"
       >
-        {loading ? "Connecting..." : "Pay now with bKash"}
+        {loading
+          ? "Connecting..."
+          : config.bkash.mock
+            ? "Pay now with bKash (test mode)"
+            : "Pay now with bKash"}
       </button>
       {error && <span className="text-xs text-red-400">{error}</span>}
     </span>

@@ -3,17 +3,17 @@ import { Link, useSearchParams } from "react-router-dom";
 const copy = {
   completed: {
     title: "Payment successful",
-    body: "Your membership fee is paid and verified with bKash. Keep your transaction ID below for your records.",
+    body: "Your membership fee is paid and verified. Keep your transaction ID below for your records.",
     tone: "text-green-400",
   },
   failed: {
     title: "Payment failed",
-    body: "bKash could not complete this payment — no money was taken by the club. You can try again from your confirmation screen.",
+    body: "The gateway could not complete this payment — no money was taken by the club. You can try again from your confirmation screen.",
     tone: "text-red-400",
   },
   cancelled: {
     title: "Payment cancelled",
-    body: "You cancelled the bKash authorization. Nothing was charged — try again whenever you're ready.",
+    body: "You cancelled the payment authorization. Nothing was charged — try again whenever you're ready.",
     tone: "text-yellow-400",
   },
   expired: {
@@ -31,11 +31,14 @@ const copy = {
 export default function PaymentResult() {
   const [params] = useSearchParams();
   const status = (params.get("status") || "error").toLowerCase();
+  const provider = params.get("provider");
   const invoice = params.get("invoice");
   const trxId = params.get("trxId");
   const approved = params.get("approved") === "1";
   const memberId = params.get("memberId");
   const view = copy[status] || copy.error;
+  const providerLabel =
+    provider === "sslcommerz" ? "SSLCommerz" : provider === "bkash" ? "bKash" : null;
 
   return (
     <div className="min-h-screen bg-slate-950 py-16 px-4">
@@ -62,11 +65,14 @@ export default function PaymentResult() {
         )}
         {(invoice || trxId) && (
           <div className="p-4 bg-slate-950 rounded-xl border border-gray-800 text-left space-y-1">
+            {providerLabel && (
+              <p className="text-xs uppercase tracking-wider text-gray-500">via {providerLabel}</p>
+            )}
             {invoice && (
               <p className="text-sm font-mono text-sky-300 break-all">Invoice: {invoice}</p>
             )}
             {trxId && (
-              <p className="text-sm font-mono text-green-300 break-all">bKash TrxID: {trxId}</p>
+              <p className="text-sm font-mono text-green-300 break-all">TrxID: {trxId}</p>
             )}
           </div>
         )}

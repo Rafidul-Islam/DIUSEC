@@ -49,10 +49,22 @@ const env = {
     appSecret: process.env.BKASH_APP_SECRET,
     username: process.env.BKASH_USERNAME,
     password: process.env.BKASH_PASSWORD,
+    // Local simulator for development. bkash.js refuses to use it in production.
+    mock: String(process.env.BKASH_MOCK || 'false').toLowerCase() === 'true',
+    // Per-request timeout for bKash HTTP calls.
+    timeoutMs: parseInt(process.env.BKASH_TIMEOUT_MS || '15000', 10),
     // Single source of truth for the fee. The amount is NEVER taken from clients.
     feeBdt: process.env.MEMBERSHIP_FEE_BDT || '200.00',
-    // Public base URL of THIS api, used to build the bKash callbackURL.
+    // Public base URL of THIS api, used to build payment callbackURLs.
     publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:3000',
+    // SSLCommerz (cards + bKash + Nagad + Rocket via one gateway).
+    // Sandbox: apply at https://developer.sslcommerz.com → Store ID/Password.
+    // Live: same panel, live credentials + SSLCZ_SANDBOX=false.
+    sslcommerz: {
+      storeId: process.env.SSLCZ_STORE_ID,
+      storePasswd: process.env.SSLCZ_STORE_PASSWD,
+      sandbox: String(process.env.SSLCZ_SANDBOX ?? 'true').toLowerCase() !== 'false',
+    },
   },
   superAdmin: {
     name: process.env.SUPER_ADMIN_NAME || 'Super Admin',

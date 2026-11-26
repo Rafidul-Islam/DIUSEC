@@ -4,6 +4,7 @@
 // Proves: server-side amounts, idempotent initiate, verified execute,
 // callback failure paths, replay safety, and trxID verification.
 
+process.env.BKASH_MOCK = 'false';
 process.env.BKASH_APP_KEY = process.env.BKASH_APP_KEY || 'test-key';
 process.env.BKASH_APP_SECRET = process.env.BKASH_APP_SECRET || 'test-secret';
 process.env.BKASH_USERNAME = process.env.BKASH_USERNAME || 'test-user';
@@ -38,6 +39,11 @@ beforeEach(() => {
 });
 
 function mockGrantThen(payload, ok = true) {
+  // Execute verification requires the response to identify the payment.
+  const body =
+    payload && payload.transactionStatus === 'Completed' && !payload.paymentID
+      ? { ...payload, paymentID: 'bk-1' }
+      : payload;
   global.fetch.mockResolvedValueOnce({
     ok: true,
     status: 200,
@@ -46,7 +52,7 @@ function mockGrantThen(payload, ok = true) {
   global.fetch.mockResolvedValueOnce({
     ok,
     status: ok ? 200 : 400,
-    json: async () => payload,
+    json: async () => body,
   });
 }
 

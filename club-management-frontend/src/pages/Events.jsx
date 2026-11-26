@@ -31,6 +31,9 @@ function EventCard({ evt, fallbackImage }) {
         <p className="text-slate-600 leading-7 dark:text-slate-400 line-clamp-3">
           {evt.description}
         </p>
+        <p className="text-sm font-medium text-sky-600 dark:text-sky-400">
+          Read more →
+        </p>
         {evt.location && (
           <p className="text-sm text-slate-500 dark:text-slate-400">
             📍 {evt.location}
@@ -166,8 +169,11 @@ export default function Events() {
                   <h3 className="text-2xl font-semibold text-slate-950 dark:text-white">
                     {evt.title}
                   </h3>
-                  <p className="text-slate-600 leading-7 dark:text-slate-400">
+                  <p className="text-slate-600 leading-7 dark:text-slate-400 line-clamp-3">
                     {evt.description}
+                  </p>
+                  <p className="text-sm font-medium text-sky-600 dark:text-sky-400">
+                    Read more →
                   </p>
                 </div>
               </article>

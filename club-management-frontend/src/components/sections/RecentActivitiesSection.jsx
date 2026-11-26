@@ -80,9 +80,14 @@ export default function RecentActivitiesSection() {
                 <h3 className="text-2xl font-semibold text-slate-950 dark:text-white">
                   {activity.title}
                 </h3>
-                <p className="text-slate-600 leading-7 dark:text-slate-400">
+                <p className="text-slate-600 leading-7 dark:text-slate-400 line-clamp-3">
                   {activity.description}
                 </p>
+                {activity.link && (
+                  <p className="text-sm font-medium text-sky-600 dark:text-sky-400">
+                    Read more →
+                  </p>
+                )}
               </div>
             </>
           );

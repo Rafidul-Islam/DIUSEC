@@ -141,6 +141,15 @@ npm install && npm run dev
 - Frontend: http://localhost:5173 (public site + `/admin` dashboard)
 - Backend: http://localhost:3000 (`/health`, `/api/*`, spec in `openapi.yaml`)
 
+### Local bKash simulator
+
+Set `BKASH_MOCK=true` in `club-management-backend/.env` to run the full payment
+flow without bKash credentials. The API returns a local checkout URL, the
+simulator page offers **Complete**, **Cancel** and **Failure** actions, and the
+real callback/execute-verification/auto-approval path still runs. Mock mode is
+ignored in production; set `BKASH_MOCK=false` and provide the four `BKASH_*`
+credentials to use the real sandbox/live gateway.
+
 ---
 
 ## API cheat sheet

@@ -18,6 +18,15 @@ function base() {
   return cfg().baseUrl.replace(/\/$/, '');
 }
 
+function isConfigured() {
+  const c = cfg();
+  return Boolean(c.appKey && c.appSecret && c.username && c.password);
+}
+
+function isMock() {
+  return false;
+}
+
 // Short-lived grant-token cache. Re-granted when missing/expired or on 401.
 let cached = { token: null, expiresAt: 0 };
 
@@ -36,14 +45,20 @@ async function bkashFetch(path, { method = 'POST', token, body, username, passwo
     headers.password = password;
   }
   let res;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), cfg().timeoutMs || 15000);
   try {
     res = await fetch(`${base()}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
     });
   } catch (err) {
-    return { ok: false, status: 0, data: null, error: `bKash unreachable: ${err.message}` };
+    const reason = err.name === 'AbortError' ? 'request timed out' : err.message;
+    return { ok: false, status: 0, data: null, error: `bKash unreachable: ${reason}` };
+  } finally {
+    clearTimeout(timeout);
   }
   let data = null;
   try {
@@ -60,8 +75,13 @@ async function bkashFetch(path, { method = 'POST', token, body, username, passwo
 
 async function grant() {
   const c = cfg();
-  if (!c.appKey || !c.appSecret) {
-    return { ok: false, status: 0, data: null, error: 'bKash not configured (BKASH_APP_KEY/SECRET missing)' };
+  if (!isConfigured()) {
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      error: 'bKash not configured (BKASH_APP_KEY/APP_SECRET/USERNAME/PASSWORD missing)',
+    };
   }
   if (cached.token && Date.now() < cached.expiresAt) {
     return { ok: true, status: 200, data: { id_token: cached.token, cached: true } };
@@ -110,7 +130,8 @@ async function createPayment({ amount, currency = 'BDT', merchantInvoiceNumber, 
   );
 }
 
-async function executePayment(paymentID) {
+// context is optional extra data used only by the mock client.
+async function executePayment(paymentID, _context) {
   return withToken((token) => bkashFetch('/execute', { token, body: { paymentID } }));
 }
 
@@ -124,4 +145,22 @@ function _resetCache() {
   clearToken();
 }
 
-module.exports = { grant, createPayment, executePayment, searchTransaction, _resetCache };
+const realClient = {
+  grant,
+  createPayment,
+  executePayment,
+  searchTransaction,
+  isConfigured,
+  isMock,
+  _resetCache,
+};
+
+// Select the simulator only in non-production environments. If someone sets
+// BKASH_MOCK=true in production we fall through to the real client, which
+// still refuses to run with missing credentials.
+if (cfg().mock && env.nodeEnv === 'production') {
+  // eslint-disable-next-line no-console
+  console.error('[bkash] BKASH_MOCK=true ignored in production');
+}
+
+module.exports = cfg().mock && env.nodeEnv !== 'production' ? require('./bkash-mock') : realClient;

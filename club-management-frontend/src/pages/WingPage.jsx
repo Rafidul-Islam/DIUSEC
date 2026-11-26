@@ -1,6 +1,100 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { wings, wingDetails } from "../data/clubData";
+
+function WingGalleryCarousel({ images, title, icon }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = images.length;
+
+  useEffect(() => {
+    if (paused || count <= 1) return;
+    const t = setInterval(() => setIndex((i) => (i + 1) % count), 4000);
+    return () => clearInterval(t);
+  }, [paused, count]);
+
+  // New wing → restart from the first slide (parent passes key={wingId}).
+  if (count === 0) return null;
+  const go = (dir) => setIndex((i) => (i + dir + count) % count);
+
+  return (
+    <div className="mt-8 overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white shadow-soft dark:border-slate-700/80 dark:bg-slate-900">
+      <div className="flex items-center justify-between px-8 pt-7">
+        <h3 className="text-2xl font-semibold text-slate-950 dark:text-white">
+          Wing Gallery
+        </h3>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => go(-1)}
+            aria-label="Previous photo"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-lg text-slate-600 transition hover:border-sky-500 hover:text-sky-500 dark:border-slate-700 dark:text-slate-300"
+          >
+            ←
+          </button>
+          <button
+            onClick={() => go(1)}
+            aria-label="Next photo"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-lg text-slate-600 transition hover:border-sky-500 hover:text-sky-500 dark:border-slate-700 dark:text-slate-300"
+          >
+            →
+          </button>
+        </div>
+      </div>
+      <div
+        className="px-8 pb-3 pt-5"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
+        <div className="relative overflow-hidden rounded-[1.5rem]">
+          <div
+            className="flex transition-transform duration-500 ease-out"
+            style={{ transform: `translateX(-${index * 100}%)` }}
+          >
+            {images.map((src, i) => (
+              <figure
+                key={src}
+                className="relative h-64 w-full shrink-0 bg-gradient-to-br from-sky-600 via-blue-500 to-cyan-400 md:h-80"
+              >
+                <span
+                  aria-hidden
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-white"
+                >
+                  <span className="text-5xl">{icon}</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/80">
+                    Gallery {i + 1}
+                  </span>
+                </span>
+                <img
+                  src={src}
+                  alt={`${title} gallery photo ${i + 1}`}
+                  loading={i === 0 ? "eager" : "lazy"}
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              </figure>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center justify-center gap-2 py-4">
+          {images.map((src, i) => (
+            <button
+              key={src}
+              onClick={() => setIndex(i)}
+              aria-label={`Go to photo ${i + 1}`}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                i === index
+                  ? "w-8 bg-sky-500"
+                  : "w-2 bg-slate-300 hover:bg-slate-400 dark:bg-slate-700 dark:hover:bg-slate-600"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function WingPage() {
   const { wingId } = useParams();
@@ -10,10 +104,13 @@ export default function WingPage() {
   );
   const details = wingDetails[wingId];
   const allMembers = details?.members ?? [];
+  const galleryImages = [1, 2, 3, 4, 5, 6].map(
+    (n) => `https://picsum.photos/seed/${wingId}-${n}/1200/600`,
+  );
   const getPositionRank = (position = "") => {
     const p = position.toLowerCase();
-    if (p.includes("secretary")) return 0;
     if (p.includes("deputy")) return 1;
+    if (p.includes("secretary")) return 0;
     if (p.includes("senior executive")) return 2;
     if (p.includes("executive")) return 3;
     return 4;
@@ -23,15 +120,21 @@ export default function WingPage() {
     if (rankDiff !== 0) return rankDiff;
     return (a.name || "").localeCompare(b.name || "");
   });
-  const secretaryMembers = sortedMembers.filter((member) =>
-    /secretary/i.test(member.position || ""),
-  );
-  const deputyMembers = sortedMembers.filter((member) =>
-    /deputy/i.test(member.position || ""),
-  );
-  const executiveMembers = sortedMembers.filter((member) =>
-    /executive/i.test(member.position || ""),
-  );
+  // Wing details show a fixed lineup: 1 Secretary, 1 Deputy Secretary and
+  // the top 3 contributors (executives). The rest are not listed here.
+  const secretaryMembers = sortedMembers
+    .filter(
+      (member) =>
+        /secretary/i.test(member.position || "") &&
+        !/deputy/i.test(member.position || ""),
+    )
+    .slice(0, 1);
+  const deputyMembers = sortedMembers
+    .filter((member) => /deputy/i.test(member.position || ""))
+    .slice(0, 1);
+  const topContributors = sortedMembers
+    .filter((member) => /executive/i.test(member.position || ""))
+    .slice(0, 3);
 
   if (!wing || !details) {
     return (
@@ -82,7 +185,7 @@ export default function WingPage() {
             </p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6">
             <div className="rounded-[2rem] border border-slate-200/80 bg-white p-8 shadow-soft dark:border-slate-700/80 dark:bg-slate-900">
               <h3 className="text-2xl font-semibold text-slate-950 dark:text-white">
                 Technologies Used
@@ -216,13 +319,13 @@ export default function WingPage() {
                 </div>
               )}
 
-              {executiveMembers.length > 0 && (
+              {topContributors.length > 0 && (
                 <div>
                   <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-sky-600 dark:text-sky-400">
-                    Executives
+                    Top Contributors
                   </p>
                   <div className="space-y-3">
-                    {executiveMembers.map((member) => (
+                    {topContributors.map((member) => (
                       <div
                         key={member.name}
                         className="rounded-3xl bg-slate-50 px-4 py-3 dark:bg-slate-800"
@@ -265,19 +368,10 @@ export default function WingPage() {
               )}
             </div>
           </div>
-          <div className="rounded-[2rem] border border-slate-200/80 bg-white p-8 shadow-soft dark:border-slate-700/80 dark:bg-slate-900">
-            <h3 className="text-2xl font-semibold text-slate-950 dark:text-white">
-              Wing Gallery
-            </h3>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="h-36 rounded-[1.5rem] bg-slate-900/5 dark:bg-slate-800" />
-              <div className="h-36 rounded-[1.5rem] bg-slate-900/5 dark:bg-slate-800" />
-              <div className="h-36 rounded-[1.5rem] bg-slate-900/5 dark:bg-slate-800" />
-              <div className="h-36 rounded-[1.5rem] bg-slate-900/5 dark:bg-slate-800" />
-            </div>
-          </div>
         </div>
       </div>
+
+      <WingGalleryCarousel key={wingId} images={galleryImages} title={wing.name} icon={wing.icon} />
     </section>
   );
 }
